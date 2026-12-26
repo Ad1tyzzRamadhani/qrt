@@ -92,7 +92,7 @@ __qalloc_array:
     ldr w9, [x10]
     str w9, [sp, #112]
     ldr x10, [sp, #104]
-    ldr x11, [sp, #112]
+    ldrsw x11, [sp, #112]
     movz x12, #8
     mul x11, x11, x12
     add x9, x10, x11
@@ -127,7 +127,7 @@ __qalloc:
     ble     .Lalloc_fail
 
     add     x19, x0, #15
-    and     x19, x19, #-16 
+    and     x19, x19, #-16
 
     adrp    x20, __free_list_head
     add     x20, x20, :lo12:__free_list_head
@@ -147,27 +147,30 @@ __qalloc:
     ldr     x2, [x0, #8]
     str     x2, [x21]
     str     xzr, [x0, #8]
-    add     x0, x0, #16   
+    add     x0, x0, #16
     b       .Lalloc_done
 
 .Lexpand_heap:
-    add     x20, x19, #16   
-    mov     x8, #214        
+    add     x1, x19, #16
+    add     x1, x1, #4095
+    and     x1, x1, #-4096
+    sub     x19, x1, #16
+
     mov     x0, #0
+    mov     x2, #3
+    mov     x3, #0x22
+    mov     x4, #-1
+    mov     x5, #0
+    mov     x8, #222
     svc     #0
+
+    cmn     x0, #4096
+    b.hs    .Lalloc_fail
     cbz     x0, .Lalloc_fail
 
-    mov     x21, x0
-    add     x2, x21, x20
-    mov     x8, #214        
-    mov     x0, x2
-    svc     #0
-    cmp     x0, x2
-    b.ne    .Lalloc_fail
-
-    str     x19, [x21]
-    str     xzr, [x21, #8]
-    add     x0, x21, #16   
+    str     x19, [x0]
+    str     xzr, [x0, #8]
+    add     x0, x0, #16
     b       .Lalloc_done
 
 .Lalloc_fail:
@@ -180,7 +183,7 @@ __qalloc:
 
 __qfree:
     cbz     x0, .Lfree_done
-    sub     x0, x0, #16     
+    sub     x0, x0, #16
     adrp    x1, __free_list_head
     add     x1, x1, :lo12:__free_list_head
     ldr     x2, [x1]
@@ -193,13 +196,13 @@ __qwipe:
     cbz     x0, .Lwipe_done
     cmp     x1, #0
     ble     .Lwipe_done
-    
-    mov     x2, x0      
-    mov     x3, x1       
+
+    mov     x2, x0
+    mov     x3, x1
 
 .Lwipe_loop:
-    strb    wzr, [x2], #1  
-    subs    x3, x3, #1      
+    strb    wzr, [x2], #1
+    subs    x3, x3, #1
     b.ne    .Lwipe_loop
 
 .Lwipe_done:
