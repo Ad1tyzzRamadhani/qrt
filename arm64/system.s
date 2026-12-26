@@ -121,9 +121,6 @@ __qalloc_array:
     ldp x29, x30, [sp], #16
     ret
 
-; void __free_array(ptr arr, i32 count)
-; x0 = arr (pointer ke array berisi count pointer elemen)
-; w1 = count (jumlah elemen array)
 __free_array:
     stp     x19, x20, [sp, #-48]!
     stp     x21, x22, [sp, #16]
@@ -133,19 +130,19 @@ __free_array:
     cmp     w1, #0
     ble     .Lfree_arr_free_self
 
-    mov     x19, x0             ; x19 = base pointer array
-    sxtw    x20, w1             ; x20 = count (64-bit)
-    mov     x21, #0             ; x21 = index i = 0
+    mov     x19, x0             
+    sxtw    x20, w1             
+    mov     x21, #0             
 
 .Lfree_arr_loop:
     cmp     x21, x20
     b.ge    .Lfree_arr_free_self
 
-    lsl     x22, x21, #3        ; offset = i * 8
-    ldr     x0, [x19, x22]      ; elem_ptr = arr[i]
+    lsl     x22, x21, #3        
+    ldr     x0, [x19, x22]      
     cbz     x0, .Lfree_arr_next
 
-    str     xzr, [x19, x22]     ; arr[i] = null
+    str     xzr, [x19, x22]     
     bl      __qfree
 
 .Lfree_arr_next:
