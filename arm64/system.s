@@ -9,6 +9,7 @@ __free_list_head:
 .global __qfree
 .global __qwipe
 .global __qalloc_array
+.global __free_array
 
 panic:
     cbz     x0, .Lpanic_exit
@@ -118,6 +119,47 @@ __qalloc_array:
     ldr x0, [sp, #144]
     add sp, sp, #176
     ldp x29, x30, [sp], #16
+    ret
+
+; void __free_array(ptr arr, i32 count)
+; x0 = arr (pointer ke array berisi count pointer elemen)
+; w1 = count (jumlah elemen array)
+__free_array:
+    stp     x19, x20, [sp, #-48]!
+    stp     x21, x22, [sp, #16]
+    str     x30, [sp, #32]
+
+    cbz     x0, .Lfree_arr_done
+    cmp     w1, #0
+    ble     .Lfree_arr_free_self
+
+    mov     x19, x0             ; x19 = base pointer array
+    sxtw    x20, w1             ; x20 = count (64-bit)
+    mov     x21, #0             ; x21 = index i = 0
+
+.Lfree_arr_loop:
+    cmp     x21, x20
+    b.ge    .Lfree_arr_free_self
+
+    lsl     x22, x21, #3        ; offset = i * 8
+    ldr     x0, [x19, x22]      ; elem_ptr = arr[i]
+    cbz     x0, .Lfree_arr_next
+
+    str     xzr, [x19, x22]     ; arr[i] = null
+    bl      __qfree
+
+.Lfree_arr_next:
+    add     x21, x21, #1
+    b       .Lfree_arr_loop
+
+.Lfree_arr_free_self:
+    mov     x0, x19
+    bl      __qfree
+
+.Lfree_arr_done:
+    ldr     x30, [sp, #32]
+    ldp     x21, x22, [sp, #16]
+    ldp     x19, x20, [sp], #48
     ret
 
 __qalloc:
